@@ -1318,9 +1318,9 @@ We have now looked at a lot of command line basics - moving around on the comman
 
 ## Compressed files  
 
-A special case we run into frequently in bioinformatics is dealing with compressed files. Genomes are big, so bioinformatics frequently involves working with unusually large files. To save space, these files are frequently "compressed". Compression is a way of reducing filesizes through a variety of tricks, such as replacing strings of characters with shorter codes. These codes usually end up looking like a random jumble that are not human-readable, but your computer can read them. Many bioinformatics programs can work directly on both compressed and uncompressed data, while others will demand the data be uncompressed first (or compressed a certain way first). We can toggle between compressed and uncompressed formats using some simple commands.  
+A special case we run into frequently in bioinformatics is dealing with compressed files. Genomes are big, so bioinformatics frequently involves working with unusually large files. To save space, these files are frequently "compressed". Compression is a way of reducing filesizes through a variety of tricks, such as replacing strings of characters with shorter codes. These codes usually end up looking like a random jumble that is not human-readable, but your computer can read them. Many bioinformatics programs can work directly on both compressed and uncompressed data, while others will demand the data be uncompressed first (or compressed a certain way first). We can toggle between compressed and uncompressed formats using some simple commands.  
 
-To look at the contents of a compressed file, we can use `zless` instead of less.
+To look at the contents of a compressed file, we can use `zless` instead of `less`.
 ```bash
 less raw_data/genotypes.vcf.gz
 #it will ask you if you are sure you want to look at compressed data. If you say "y", you will see the jumble.
@@ -1339,7 +1339,7 @@ cat raw_data/genotypes.vcf.gz
 zcat raw_data/genotypes.vcf.gz
 #now it is human readable
 ```
-`zcat` allows us to uncompress and pass the contents of a compressed file through `stdin` to programs in a pipeline that can't handle compressed data. Importantly, this saves us the intermediate step of uncompressing a file to feed it into a pipeline. Doing that would waste time and leave us with a potentially huge uncompressed data file taking up storage space on our computer. 
+`zcat` allows us to uncompress and pass the contents of a compressed file through `stdin` to programs in a pipeline that can't handle compressed data. Importantly, this saves us the intermediate step of uncompressing a file and writing the contents to our disk just to feed it into a pipeline. Doing that would waste time and leave us with a potentially huge uncompressed data file taking up storage space on our computer. 
 ```bash
 #count number of sites in our VCF file
 zcat raw_data/genotypes.vcf.gz | grep -c -v "^#"
@@ -1370,7 +1370,7 @@ Note that there are many different programs for compressing data, each using a s
 
 One popular and versatile command in bioinformatics is `awk`. `awk` is a programming language designed for efficiently processing text files, running pattern matching, and manipulating lines of text. Being a complete programming language, you could take a whole course on `awk`. Here, we will only scratch the surface with some examples to give you an idea of what it can be used for.
 
-This Swiss-army-knife of a program can be used to solve many bioinformatics tasks, particularly those that involve processing text line-by-line and doing some processing on each line. This could be filtering data, calculating statistics, performing arithmetic on columns, converting between file formats, etc. When you need to do some text editing and can't find an existing program that does exactly what you need, there is usually a way to program it in `awk`. 
+This Swiss-army-knife of a program can be used to solve many bioinformatics tasks, particularly those that involve processing text line-by-line while doing some small tasks on each line. This could be filtering data, calculating statistics, performing arithmetic on columns, converting between file formats, etc. When you need to do some text editing and can't find an existing program that does exactly what you need, there is usually a way to program it in `awk`. 
 
 While awk theoretically *could* do anything (being a complete programming language), there are times it is useful and times when it is not the best tool for the job. For more complex tasks, other languages like python may be a better tool for the job, and for very heavy tasks, a more efficient language like `C` may be a better choice. However, since so many bioinformatics tasks involve relatively simple manipulations of column-based text files, `awk` remains a popular and convenient option.  
 
@@ -1506,7 +1506,7 @@ Once you are done with a `screen` session and want to close it permanently (stop
 `screen` has many more use-cases and features to explore later if it becomes part of your routine, but the features we went over should be able to save you from losing work from broken `ssh` connections. Note that there are other alternatives to screen, such as `tmux`, so you can shop around for the option that works best for you.  
 
 ### checking storage space
-Bioinformatics files can be huge. Often storage space is a limitation, so it helps to know what we are working with. To find out how much storage space is free on your system, use the `df` command:  
+Bioinformatics files can be huge. Often storage space is a limitation, so it helps to know what we are working with. To find out how much storage space is free on your system, use the `df` ("disk free") command:  
 ```bash
 df
 ```
@@ -1553,6 +1553,7 @@ The other aspect of permissions is ownership. There are three categories of user
 * owner: the person who owns the file, usually the person who created the file.  
 * group: a designated group of users, for example a group of collaborators or a lab team  
 * everyone: anyone who is not the owner or in the designated group  
+
 Those three categories can have different permissions: this allows you to do things like make files private, make files readable only to a selected group of collaborators on a shared server, or make it so that a collaborator can read your files without being able to edit them. By default, you have read and write permissions for files you create, but those files have read-only permissions for others (not editable). Those permissions can each be modified separately by `chmod` (and the owner/group can be changed with `chown`). We won't go over those uses here, but if you run into `Permission denied` errors when trying to share files, those are the commands to look at.  
 
 # Aliases
@@ -1561,7 +1562,8 @@ Aliases get stored in a special file called `~/.bash_aliases`. The `.` symbol in
 Aliases can be anything that you would like a shortcut for, here are some examples of ones that I use:  
 
 `alias rm="rm -i"`: this makes it so that every time I run the `rm` command to remove a file, it adds the `-i` ("interactive") option without me needing to remember to type it. This makes `rm` ask me if I am sure before deleting anything, to save me from accidents. When I want to delete hundreds of files at once without being bothered, I can add the `-f` flag to override the `-i` command and force deletion without it asking me about every single file.  
-`alias hub="cd ~/Documents/GitHub"`: this is an alias for me to `cd` into my Github folder without me needing to type the whole word or remember where it is. `alias ll="ls -l"`: this is a fairly popular alias, used to save you from typing all 5 digits of `ls -l`, a command that is usually used *a lot*.  
+`alias hub="cd ~/Documents/GitHub"`: this is an alias for me to `cd` into my Github folder without me needing to type the whole word or remember where it is.  
+`alias ll="ls -l"`: this is a fairly popular alias, used to save you from typing all 5 digits of `ls -l`, a command that is usually used *a lot*.  
 `alias nseq="grep -c '^>'"`: this is a handy command to count the number of entries in a fasta file, something I need to do a lot.  
 `alias nvcf="grep -c -v '^#'"`: this one lets me count the number of sites in a VCF file.  
 `alias nia="ssh username@IP_address"`: this allowed me to `ssh` into a server without having to type the whole IP address.  
