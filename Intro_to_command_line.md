@@ -1312,60 +1312,6 @@ To exit `htop`, press `q` for "quit".
 
 ---
 
-# Part 5: Day to day on the command line
-
-We have now looked at a lot of command line basics - moving around on the command line, editing files, and constructing a pipeline. Let's look at some housekeeping and day-to-day tasks to make life on the command line a little easier or more efficient.  
-
-## Compressed files  
-
-A special case we run into frequently in bioinformatics is dealing with compressed files. Genomes are big, so bioinformatics frequently involves working with unusually large files. To save space, these files are frequently "compressed". Compression is a way of reducing filesizes through a variety of tricks, such as replacing strings of characters with shorter codes. These codes usually end up looking like a random jumble that is not human-readable, but your computer can read them. Many bioinformatics programs can work directly on both compressed and uncompressed data, while others will demand the data be uncompressed first (or compressed a certain way first). We can toggle between compressed and uncompressed formats using some simple commands.  
-
-To look at the contents of a compressed file, we can use `zless` instead of `less`.
-```bash
-less raw_data/genotypes.vcf.gz
-#it will ask you if you are sure you want to look at compressed data. If you say "y", you will see the jumble.
-#press q to exit less
-
-zless raw_data/genotypes.vcf.gz
-#now it is human readable
-#press q to exit less
-```
-
-To print the contents of a compressed file, we can use `zcat` instead of `cat`.
-```bash
-cat raw_data/genotypes.vcf.gz
-#a random looking jumble
-
-zcat raw_data/genotypes.vcf.gz
-#now it is human readable
-```
-`zcat` allows us to uncompress and pass the contents of a compressed file through `stdin` to programs in a pipeline that can't handle compressed data. Importantly, this saves us the intermediate step of uncompressing a file and writing the contents to our disk just to feed it into a pipeline. Doing that would waste time and leave us with a potentially huge uncompressed data file taking up storage space on our computer. 
-```bash
-#count number of sites in our VCF file
-zcat raw_data/genotypes.vcf.gz | grep -c -v "^#"
-```
-`grep` similarly has a version that can work on compressed files: `zgrep`:  
-```bash
-#count number of sites in our VCF file
-zgrep -c -v "^#" raw_data/genotypes.vcf.gz 
-```
-
-To simply unzip a file to create an uncompressed version, you can use `gunzip`:  
-```bash
-gunzip raw_data/genotypes.vcf.gz 
-```
-
-If you run into the opposite problem - needing to compress a file, you can use `bgzip` to do so, either compressing a file for storage or piping data into a pipeline. You can also pipe data into `bgzip` at the end of a pipeline to compress it as one last step before printing it to an output file.
-```bash
-#compress an existing uncompressed file
-bgzip raw_data/genotypes_uncompressed.vcf
-
-#combine zcat and bgzip to modify a compressed file and save the modified data as another compressed file
-zcat raw_data/genotypes.vcf.gz | sed "s/sample1/sampleA/g" | bgzip > genotypes_renamed.vcf.gz
-```
-
-Note that there are many different programs for compressing data, each using a slightly different algorithm (and many offering different algorithms to choose between). These different compression formats offer different tradeoffs between how long compression/decompression takes vs amount of space saved, for example. The ones you will likely encounter the most in day-to-day bioinformatics, at the time of writing, will likely be `bgzip`, `gzip`, and `tar`. When you get to the point of wanting to archive large data files into deep storage where they may not be touched for years, you may want to instead reach for a heavier (but slower) compression tool or one designed specifically for your data type (eg fasta, fastq) to maximize your storage space savings. Some examples to consider at the time of writing include `xz`, `SPRING2` or `Genozip`, for example.  
-
 # awk
 
 One popular and versatile command in bioinformatics is `awk`. `awk` is a programming language designed for efficiently processing text files, running pattern matching, and manipulating lines of text. Being a complete programming language, you could take a whole course on `awk`. Here, we will only scratch the surface with some examples to give you an idea of what it can be used for.
@@ -1457,13 +1403,72 @@ With some more advanced tricks, awk can do more than just the simple pattern mat
 * generate a multi-sample fasta sequence file from a VCF genotype file, padding gaps with N's.
 * undo genotype imputation  
 
+# Part 5: Day to day on the command line
+
+We have now looked at a lot of command line basics - moving around on the command line, editing files, and constructing a pipeline. Let's look at some housekeeping and day-to-day tasks to make life on the command line a little easier or more efficient.  
+
+## Compressed files  
+
+A special case we run into frequently in bioinformatics is dealing with compressed files. Genomes are big, so bioinformatics frequently involves working with unusually large files. To save space, these files are frequently "compressed". Compression is a way of reducing filesizes through a variety of tricks, such as replacing strings of characters with shorter codes. These codes usually end up looking like a random jumble that is not human-readable, but your computer can read them. Many bioinformatics programs can work directly on both compressed and uncompressed data, while others will demand the data be uncompressed first (or compressed a certain way first). We can toggle between compressed and uncompressed formats using some simple commands.  
+
+(Side-note: tools and formats involving compressed data usually contain the letter "z").  
+
+To look at the contents of a compressed file, we can use `zless` instead of `less`.
+```bash
+less raw_data/genotypes.vcf.gz
+#it will ask you if you are sure you want to look at compressed data. If you say "y", you will see the jumble.
+#press q to exit less
+
+zless raw_data/genotypes.vcf.gz
+#now it is human readable
+#press q to exit less
+```
+
+To print the contents of a compressed file, we can use `zcat` instead of `cat`.
+```bash
+cat raw_data/genotypes.vcf.gz
+#a random looking jumble
+
+zcat raw_data/genotypes.vcf.gz
+#now it is human readable
+```
+`zcat` also allows us to uncompress and pass the contents of a compressed file through a pipeline to programs that otherwise can't handle compressed data. Importantly, this saves us the intermediate step of uncompressing a file and writing the contents to our disk just to feed it into a pipeline. Doing that would waste time and leave us with a potentially huge uncompressed data file taking up storage space on our computer. 
+```bash
+#count number of sites in our VCF file
+zcat raw_data/genotypes.vcf.gz | grep -c -v "^#"
+```
+`grep` similarly has a version that can work on compressed files: `zgrep`.  
+```bash
+#count number of sites in our VCF file
+zgrep -c -v "^#" raw_data/genotypes.vcf.gz 
+```
+
+To simply unzip a file to create an uncompressed copy, you can use `gunzip`:  
+```bash
+gunzip raw_data/genotypes.vcf.gz
+#by default, the original compressed .gz version is not kept
+```
+
+If you run into the opposite problem - needing to compress a file - you can use `bgzip` to do so, either saving the result as a compressed `.gz` file or piping the compressed data into a pipeline. You can also pipe data directly into `bgzip` at the end of a pipeline to compress it as one last step before printing it to an output file.  
+```bash
+#compress an existing uncompressed file
+bgzip raw_data/genotypes_uncompressed.vcf
+#the result is automatically given the extension ".gz"
+
+#combine zcat and bgzip to read a compressed file for other tools, and compress the modified data again before saving it to a new file
+zcat raw_data/genotypes.vcf.gz | sed "s/sample1/sampleA/g" | bgzip > genotypes_renamed.vcf.gz
+```
+
+Note that there are many different programs for compressing data, each using a slightly different algorithm (and many offering different algorithms to choose between). These different compression formats offer different tradeoffs between how long compression/decompression takes vs amount of space saved, for example. The ones you will likely encounter the most in day-to-day bioinformatics, at the time of writing, will likely be `bgzip`, `gzip`, and `tar`. When you get to the point of wanting to archive large data files into deep storage where they may not be touched for years, you may want to instead reach for a heavier (but slower) compression tool or one designed specifically for your data type (eg fasta, fastq) to maximize your storage space savings. Some examples to consider at the time of writing include `xz`, `SPRING2` or `Genozip`, for example.  
+
 ### history
 
-Forgot to write down the parameters you used with an important command? Can't remember the last thing you did? Bash saves a text file listing all the commands that you have run. The number of commands it will remember is variable, typically 500 by default. To access this list, you can use the command `history`. Usually you won't want to print the whole 500 lines to your terminal, so you will either combine it with `less` or `tail`, for example. Try it out:  
+Forgot to write down the parameters you used with an important command? Can't remember the last thing you did yesterday? Bash saves a text file listing all the commands that you have run. The number of commands it will remember is variable, typically 500 by default. To access this list, you can use the command `history`. Usually you won't want to print the whole 500 lines to your terminal, so you will either combine it with `less` or `tail`, for example. Try it out:  
 ```bash
 history | less #press q to exit when done
 history | tail #view the last few lines (most recently-run commands)
 ```
+(Make sure not to rely on "history" to store important details! Not all history gets saved when you have multiple Terminals open, and it will eveentually get overwritten).
 
 ### screen
 
@@ -1506,6 +1511,7 @@ Once you are done with a `screen` session and want to close it permanently (stop
 `screen` has many more use-cases and features to explore later if it becomes part of your routine, but the features we went over should be able to save you from losing work from broken `ssh` connections. Note that there are other alternatives to screen, such as `tmux`, so you can shop around for the option that works best for you.  
 
 ### checking storage space
+
 Bioinformatics files can be huge. Often storage space is a limitation, so it helps to know what we are working with. To find out how much storage space is free on your system, use the `df` ("disk free") command:  
 ```bash
 df
@@ -1586,12 +1592,19 @@ fi
 To use a new program, the first step is of course to download it. This can be done many different ways depending on the source of the file, and can be a bit intimidating when new to the command line. 
 
 ### Downloading a file from the Internet  
+
+(Side note: always be extra wary about downloading things on servers! Being hit with a ransomware attack is never fun, but it is extra not-fun when involving potentially hundreds of thousands of dollars worth of scientific data).  
+
 Many programs are distributed as files on the Internet, whether that be releases hosted on Github, a scientist's personal website, or elsewhere. To get those files, you could go the graphical point-and-click route of clicking the link in a browser, downloading it, and moving the file where you want. However, that often is not an option when working on servers which may not have an Internet browser at all. Instead, we can download the file using the URL with the command `wget`. `wget` is run like this: `wget URL_of_thing_to_download`.  
 
 For example, this command would download a photo I took of a Vested Blackberry flower:  
-`wget https://inaturalist-open-data.s3.amazonaws.com/photos/700497446/original.jpg`  
+```bash
+wget https://inaturalist-open-data.s3.amazonaws.com/photos/700497446/original.jpg
+```  
 
-To run it, you need to know the address of the thing you want to download. To find this from an Internet browser, you can right-click on a link and choose "copy link address" (or equivalent). (The address should start with `http`, `https`, or `ftp`) Then, just pastes that address into your `wget` command. `wget` will download the file into your current working directory.    
+![Image of a Vested Blackberry's pink flower](https://inaturalist-open-data.s3.amazonaws.com/photos/700497446/original.jpg)
+
+To use `wget`, you need to know the address of the thing you want to download. To find this from an Internet browser, you can right-click on a link and choose "copy link address" (or equivalent). (The address should start with `http`, `https`, or `ftp`) Then, just paste that address into your `wget` command. `wget` will download the file into your current working directory.    
 <img width="590" height="366" alt="image" src="https://github.com/user-attachments/assets/6d80db48-88bd-4b16-ac5a-04163d8cd7fc" />
 
 Upon downloading, many programs come as something called a "tar ball". This is a compressed folder with a `.tar` or `tar.gz` extension, and it allows you to more efficiently download whole directories full of potentially large files. Once downloaded, to open the tar file up so that you can use its contents, you use the `tar` command. Typically, you will need to run it like this:  
@@ -1609,10 +1622,10 @@ Sometimes, your downloaded tool will come ready-to-run with no further efforts r
 
 Another common installation workflow is to clone repositories on Github, which is a popular host for bioinformatics tools. Cloning repositories is done through the `git clone` command - you just need the URL for the github repository, and then you can download the whole thing like this: `git clone https://github.com/username/name_of_repository`. The whole repository will then be downloaded into your working directory. Like other workflows, in some cases the program will come ready-to-run and in others cases you will need to do additional steps.
 
-Installing programs can be quite the headache, and many programs come with long lists of prerequisites - dependencies (other programs or packages that are required before the focal program can run). Balancing all these dependencies (which may conflict between programs) can become a challenge. Luckily, there are several solutions that can allow you to safely install multiple dependencies at once, and to have conflicting versions available to use with different programs without interfering with each other. This is the concept of **environments** or **containers**. [conda](https://docs.conda.io/projects/conda/en/latest/user-guide/install/index.html) is a very popular example which most bioinformaticians will eventually run into - it can make very complicated installations as easy as three commands (make a new environment, enter that environment, and install the requisite packages).  
+Installing programs can be quite the headache, and many programs come with long lists of prerequisites - dependencies (other programs or packages that are required before the focal program can run). Balancing all these dependencies (which may conflict between programs) can become a challenge. Luckily, there are several solutions that can allow you to safely install multiple dependencies at once, and to have conflicting versions available to use with different programs without interfering with each other. This is the concept of **environments** or **containers**. [conda](https://docs.conda.io/projects/conda/en/latest/user-guide/install/index.html) is a very popular example which most bioinformaticians will eventually run into - it can make very complicated installations as easy as three commands (make a new environment, enter that environment, and install the requisite packages). Alternatives you may run into include [mamba](https://mamba.readthedocs.io/en/latest/user_guide/mamba.html), Docker containers, and [Singularity](https://docs.sylabs.io/guides/latest/user-guide/) containers.   
 
 # PATH variable
-Bash includes some special variables that are set automatically - environmental variables. Most of them handle background things that you won't need to alter, but one environmental variable that you may occasionally need to interact with is `$PATH`. `$PATH` is a list of paths which tells bash where it should look for executables (code) when running commands. For example, when running `ls`, bash scrolls through the directories listed by $PATH until it finds the code for the `ls` program. Basic commands (like `ls`, `grep`, etc) have their code in standard locations that are already included in `$PATH`. To run other commands (eg., programs you download or scripts you write), you will either need to place them into a directory that is in PATH, or specify the whole path to the executable when you run it, or add its directory to PATH so that bash can find it.
+Bash includes some special variables that are set automatically - environmental variables. Most of them handle background things that you won't need to alter, but one environmental variable that you may occasionally need to interact with is `$PATH`. `$PATH` is a list of paths which tells bash where it should look for executables (code) when running commands. For example, when running `ls`, bash scrolls through the directories listed by $PATH until it finds the code for the `ls` program. Basic commands (like `ls`, `grep`, etc) have their code in standard locations that are already included in `$PATH`. To run other commands (e.g., programs you download or scripts you write), you will either need to place them into a directory that is in PATH, or specify the whole path to the executable when you run it, or add its directory to PATH so that bash can find it.
 
 You can find out what directories are included in your `$PATH` by running `echo $PATH`. This will spit out the contents of that variable, giving you a list of paths separated by `:` colons. These are the paths where bash searches for programs to run.  
 If you want to be able to run a program in a different directory without specifying the full path when you run it, or if a program you are running needs to be able to run dependencies, you can add a new path to your PATH variable by redefining that PATH variable with your new path separated by the rest of the paths by a ":" symbol.  
@@ -1621,7 +1634,7 @@ For example, let's imagine we want to add `/home/scripts` to our $PATH. We can d
 This has the effect of appending `:/home/scripts` to the existing PATH variable. Bash will now search through `/home/scripts` after searching through the other paths that were already in PATH. This modification will last until the end of your session - when you close your terminal and start a new session, $PATH will be reset to its original value.  
 (there is some subtlety around when you need to include double quotes and when you need to include the command `export`, but you probably won't need to know that unless you are doing more advanced things beyond the scope of this tutorial. It is also possible to make $PATH automatically set itself the way you want so you don't have to do so every time you start a new session - for that you will need to modify your `~/.bash_profile` file, beyond the scope of this tutorial).  
 
-When you start accumulating multiple versions of the same program (eg, updating while keeping old versions for reproducibility of old pipelines, or sharing between users), things can get confusing. If you have multiple versions of the same program visible to bash in your $PATH, bash will use the first one that it finds when going through the list of paths in $PATH. You can check which copy bash is using by using the `which` command, which tells you the full path to a particular program (if bash can find it in $PATH).  
+When you start accumulating multiple versions of the same program (e.g, updating while keeping old versions for reproducibility of old pipelines, or sharing between users), things can get confusing. If you have multiple versions of the same program visible to bash in your $PATH, bash will use the first one that it finds when going through the list of paths in $PATH. You can check which copy bash is using by using the `which` command, which tells you the full path to a particular program (if bash can find it in $PATH).  
 For example, try running `which ls` and `which python` (or how about `which which`!).  
 
 If you want bash to search a new path *before* searching other paths, so that it will use programs in that directory instead of other possible copies, you can instead prepend your new path to the front of the $PATH variable, like this:  
@@ -1630,7 +1643,77 @@ That will now be the first thing that bash searches, the the versions in that di
 
 Note that in practice, you don't necessarily often need to modify $PATH - instead, you can just give bash the full path to the program you are running, so that there will be no confusion in the future over which version was actually run when you look at your code. However, even with that habit you may encounter situations where you need to modify $PATH because a program needs to be able to locate other dependencies when running.  
 
+# Putting it together: making bash scripts
 
+By now, we have covered most of the tricks that you will need to do biology on the command line. So far, we have been writing/pasting our commands directly into the command line. If working on a local server, you can do everything this way, copy-pasting whole chunks of text into your Terminal as needed. Sometimes though, you may need to save a series of commands as a script that you can run, either to avoid copy-pasting or to allow you to use HPC clusters. 
+
+A bash script is a just text file that contains bash code. When you run it, bash will execute the code line by line until it reaches the end. All the bash tricks that we previously went over can be used (loops, variables, etc). For this to work, all your text file needs is something called a **shebang**. This is a line that needs to be at the very top of the text file and tells bash what language the script is, so that it knows how to read it. The shebang starts with `#!` and then gives a path. For bash scripts, there are generally two alternatives that you may encounter: `#!/usr/bin/env bash` (usually always works) or `#!/bin/bash` (works on most systems but not all). After the shebang line, you can put as many lines of code as you want.
+
+Let's make a bash script to run. We will use `cat >` here to be able to enter it directly on the command line.
+```bash
+cat > example_bash_script.sh
+#after entering that command, it will wait for you to enter text. Copy-paste the script contents in the next text box, hit "enter" to make a final line break, then press ctrl-d to finish
+```
+```bash
+#!/usr/bin/env bash
+
+echo "this is an example bash script"
+echo "it can have as many lines as you would like"
+```
+We could try to run it now:
+```bash
+#provide the path to the script, which is probably in your current working directory if you just ran the previous cat command
+./example_bash_script.sh
+```
+You should get the error message "-bash: ./example_bash_script.sh: Permission denied". Before we can run our new script, we have to tell bash that it is safe by adding "executable" permissions to the file. 
+```bash
+#tell bash the file is executable
+chmod +x ./example_bash_script.sh
+
+#now run the script
+./example_bash_script.sh
+```
+
+That example script was pretty boring, let's use some more tricks in it:
+```bash
+#!/usr/bin/env bash
+
+#you can define bash variables in a script (they are only used in the script, they will be forgotten when the script is done)
+GENE=MC1R
+
+#you can use those bash variables in subsequent lines
+echo "this script is analyzing the gene $GENE"
+
+#you can use loops
+for sample in sample1 sample2 sample3 ; do echo "now analyzing $GENE in $sample" ; done
+```
+
+One handy aspect of bash scripts is that you can pass variables from the command line to a script, allowing you to re-use bash scripts in different contexts. This is done by listing those variables separated by spaces in your command when you run the script, and referring to those values in your script by their position ($1, $2, etc). Let's try:  
+
+```bash
+cat > example_bashscript2.sh
+```
+```bash
+#!/usr/bin/env bash
+
+#this script gets the variables of interest from the command line. To make the script more readable, it can be handy to save them with an understandable name
+GENE=$1
+SAMPLE=$2
+REFERENCE=$3
+
+#the rest of the script can use those values
+echo "mapping $SAMPLE to $REFERENCE"
+echo "extracting $GENE from $SAMPLE"
+echo "done analyzing $GENE from $SAMPLE, using $REFERENCE as reference."
+```
+```bash
+chmod +x example_bashscript2.sh
+./example_bashscript2.sh MC1R sample_1 Ceratopipra_rubrocapilla
+```
+
+Which do you prefer: copy-pasting code directly onto the command line, or running it as a bash script?
+
+# moving from your local server to a HPC: interacting with slurm
 
 
 
