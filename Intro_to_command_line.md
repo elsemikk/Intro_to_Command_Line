@@ -1715,12 +1715,39 @@ Which do you prefer: copy-pasting code directly onto the command line, or runnin
 
 # moving from your local server to a HPC: interacting with slurm
 
+After learning bash coding, there is another learning curve: high performance computing. If you have access to a server with enough computing power to meet your needs, you may never need to use an HPC. However, if you are working with tasks that require a lot of computational resources or if you don't have access to a Linux server (or you just want your commands to finish faster), you might need to work on a High Performance Computing cluster like UBC ARC Sockeye or one of the [Digital Research Alliance of Canada](https://www.alliancecan.ca/en/services/compute) clusters. These systems usually have massively more computing power than a single server. They are made up of multiple nodes (computers) connected together and can be shared among many users. To make sure the system doesn't get overloaded and that computing power is shared fairly, you don't run heavy commands directly from the command line on an HPC. Instead, you will submit a batch script to a scheduling manager, and the scheduling manager will take care of deciding whose turn it is and running the scripts as soon as space opens up. 
 
+When you `ssh` into an HPC, you will be in the "login node" which you share with other users and where you can prepare your input files and scripts. When you submit your script to the scheduler, it will run them on a different computer: one of the compute nodes. Those compute nodes are the workhorses that often have a lot of CPU power (cores) and/or memory (RAM). (Different HPCs offer different resources of CPUs, GPUs, and RAM). You generally won't have direct access to those compute nodes. Instead, you can get updates while it is running, and then once the task is done the results will be visible to you from the login node.
 
+A common scheduling manager you may encounter is called SLURM. The scripts that you give SLURM are called "jobs". These are for the most part just normal bash scripts, but with a few extra lines at the start to tell SLURM how you want the job to be run. This usually entails which computational resources you want, and how long you want them for. Those options go after the shebang line, and start with `#SBATCH`. There are a loto f options to explore, but a few you will likely want to use include:
+`#SBATCH --time=`: tell slurm how long you want your script to be able to run. If it doesn't finish before the time limit, the job will be ended. If you ask for too little time, your job will not finish. However, asking for less time means that slurm may be able to schedule you in sooner. 
+`#SBATCH --output=`: tell slurm the name of a file where you want it to save any stdout messages
+`#SBATCH --job-name`: a unique name for your job so that you can recognize it in the schedule
+`#SBATCH --mem=`: request a certain amount of memory
+`#SBATCH --nodes=`: how many nodes would you like to ask for
 
+Here is an example HPC script:
 
+```bash
+#!/bin/bash
+#SBATCH --nodes=1
+#SBATCH --ntasks-per-node=1
+#SBATCH --cpus-per-task=1
+#SBATCH --mem=0
+#SBATCH --time=00:40:00
+#SBATCH --job-name example_job
+#SBATCH --output=output_file.txt
 
+echo "this is just an example"
+```
 
+When our script is ready, we give it to slurm with the command `sbatch`, like this: `sbatch example_script.sh`. It might run right away, or it might have to sit in the queue for a while until a node is available. To see whether it is running, you can use the command `squeue` to view slurm's queue. You probably don't want to see everyone's jobs, so you can narrow it down to just yours using the `--user` flag with your username, like this: `squeue --user elsemikkelsen`. This will show you a list of the jobs you have submitted. You will be able to see their status, and how much time they have left.
+
+If you need to cancel a submitted job, you can do so using `scancel`. You will need to tell it the job ID, which you can find out by looking at the first column of the `squeue` output. For each job you want to cancel, run `scancel --job JOBID` (replace JOBID with the number of the job ID you found from squeue).
+
+Installing and running programs on an HPC is another learning curve. Many popular tools will already be installed, but they are isolated as modules. To run a program, you need to load their module (and any prerequisite modules). This allows the HPC to harbour multiple conflicting pieces of software. This is done with the command `module load name_of_module`, for example `module load blast+/2.7.1`. Those module load commands will need to be included in your bash script if you want to use something installed in a module. To search modules and find out their prerequisites, you can use the command `module spider`. For example, to search for blast modules, you could run `module spider blast`. 
+
+This has just been a very brief overview to get you started, but if you use an HPC system there are many more tricks and pitfalls you may encounter. If using one of the Digital Research Alliance of Canada clusters, there is a [wiki](https://docs.alliancecan.ca/wiki/Technical_documentation) full of documentation to explore.
 
 
 # Practice Problems
