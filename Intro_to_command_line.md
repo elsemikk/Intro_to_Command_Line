@@ -8,7 +8,7 @@ If you already have some experience working on the command line, you may wish to
 
 This workshop is designed to be delivered as an in-person series, but if you have found this content outside of that context, welcome and I hope you find it useful!  
 
-**This workshop is currently a work-in-progress**  
+# **This workshop is currently a work-in-progress**  
 
 ### Contents:  
 [Anatomy of the Command Line](https://github.com/elsemikk/Intro_to_command_line/blob/main/Intro_to_command_line.md#anatomy-of-the-command-line)  
