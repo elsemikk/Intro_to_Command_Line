@@ -1166,19 +1166,49 @@ When we run a **single-threaded** command (as all of the previous examples were)
 
 There are many ways we can accomplish that. Many bioinformatics programs have multithreading built in, with the program including a flag asking how many threads we want it to use - handy when we have just one command that we want done faster. When we have *multiple* commands to do at the same time, we could copy-paste them into separate terminals to run at the same time, but that would be inconvenient and annoying. Instead we can use a tool that automatically manages running things in parallel - one popular option is Gnu `parallel`. `parallel` doesn't come with bash, instead it is a separate program that needs to be installed.   
 
-### installing Gnu parallel
-To check whether you have parallel installed, try running the command `parallel --version` on the command line. If it is installed, you will get a message that tells you about the version that you have installed. If instead you get the message "command not found", then it is not installed.
+### Installing Gnu parallel
+To check whether you have `parallel` installed, try running the command `parallel --version` on the command line. If it is installed, you will get a message that tells you about the version that you have installed. If instead you get the message "command not found", then it is not installed.  
 
-To install `parallel` there are a few options:  
-* if you are the administrator of the computer/server and are running Ubuntu Linux, you can run `sudo apt update && sudo apt install parallel`  
-* if you are the administrator of the computer/server and are running Mac, you can run `brew install parallel` (if you have Homebrew)  
-* if you use Conda, you can do `conda install -c conda-forge parallel`  
-* if you are on a shared server and don't have sudo access, you can install it like this:
+UBC Note: if you are using the UBC Zoology cluster, `parallel` is not installed on the login ("files") node, but it is installed on the other nodes (flex/mank01, mank03, mank04).  
+If you are using ARC Sockeye, you can load `parallel` as a module like this:  
 ```bash
-wget https://ftpmirror.gnu.org/parallel/parallel-latest.tar.bz2
-tar -xjf parallel-latest.tar.bz2
-cd parallel-*
+module load intel-oneapi-compilers/2023.1.0 #prerequisite module for parallel to load
+module load parallel/20220522 #loads Gnu parallel
+parallel --version #check it works
+#if you are on a different related HPC cluster or you want to see what other versions of parallel are available, you can run:
+#module spider parallel
+```
 
+If you need to install `parallel` there are a few options:  
+* if you are the administrator of a computer/server running (Ubuntu) Linux, you can run `sudo apt update && sudo apt install parallel` (or ask your administrator to do that)  
+* if you are on a Mac, you can run `brew install parallel` (if you have Homebrew)  
+* if you use Conda, you can do `conda install -c conda-forge parallel`
+* if you use micromamba, you can do `micromamba install -c conda-forge parallel`
+* if you are on a shared server and don't have admin access or conda, it takes a few more steps. You can install it locally on your account like this:
+```bash
+#cd into the directory where you want to download parallel
+
+#download the file for the latest version of parallel
+wget https://ftpmirror.gnu.org/parallel/parallel-latest.tar.bz2
+
+#decompress the tar file containing parallel
+tar -xjf parallel-latest.tar.bz2
+
+#enter the directory for parallel
+cd parallel-20261122 #the version number will eventually change, edit to match the version you have downloaded if needed
+
+#install it. This command will install it into your personal $HOME folder as a workaround for not having admin privileges. If you would like it installed elsewhere, replace $HOME with the full path to the directory where you want it to get installed. For example, I usually install things into the folder they came in, within a programs directory where I download all programs, so I would modify $HOME to instead be /home/elsemikkelsen/0_PROGRAMS/parallel-20261122
+./configure --prefix=$HOME && make && make install
+
+#check the installation worked:
+$HOME/bin/parallel --version #replace $HOME with the path to the folder where you installed it, if you installed it somewhere different
+
+#or, add $HOME/bin/ to your PATH to be able to run parallel without typing $HOME/bin/ every time:
+PATH=$PATH:$HOME/bin #you will need to run this every time you start a new Terminal session (unless you add it to your ~/.bashrc or ~/.bash_profile file, which is beyond the scope of this tutorial)
+parallel --version #check it works
+```
+
+## Using parallel
 
 The logic behind setting up a `parallel` run is similar to the `while read` loops - we need a file listing a bunch of values to loop over (samples/genes/iterations/etc), and give that to `parallel` along with the command we want to run, and `parallel` will propagate our values into the command, generating one command for each of them, and then manage those commands by feeding them to any free threads (one command per thread), either using all threads on our computer or sticking to a set number that we tell it to use. If there are more commands than threads, `parallel` will hold the extra commands back, feeding them to a thread as soon as an earlier command finishes and a thread becomes available. 
 
