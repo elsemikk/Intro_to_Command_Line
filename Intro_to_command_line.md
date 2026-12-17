@@ -1069,20 +1069,20 @@ To do that, we will need to make a list of all the genes we need to concatenate.
 for gene in MC1R ND2 COII CYTB ; do echo "$gene" >> genes_to_loop.txt ; done
 
 #a hack that technically works, but is vulnerable to breaking if ls finds something you weren't expecting.
-ls gene_fastas/*_LTJA.fasta | grep -v "allgenes" | sed "s/sample1_//g; s/.fasta//g" > genes_to_loop.txt
+ls gene_fastas/*_LTJA.fa | grep -v "allgenes" | sed "s|gene_fastas/||g; s|_LTJA.fa||g" > genes_to_loop.txt
 
 #a hack that works because we happen to have a file with all the gene names in it, we just needed to extract them from the fasta headers and fix the formatting
-grep ">" sample1_allgenes.fasta | sed "s/>//g" > genes_to_loop.txt
+#grep ">" sample1_allgenes.fasta | sed "s/>//g" > genes_to_loop.txt
 ```  
 We could also have written the file ourselves using `nano genes_to_loop.txt` or `cat > genes_to_loop.txt`.  
 
-Now let's write our loop. Recall the `for` loop version was: `for sample in sample1 sample2 sample3 ; do echo ">$sample" >> concatenated_data.fasta ; for gene in MC1R ND2 COII CYTB ; do grep -v ">" "$gene"_"$sample".fasta | tr -d "\n" >> concatenated_data.fasta ; done ; printf "\n" >> concatenated_data.fasta ; done`
+Now let's write our loop. Recall the `for` loop version was: `for sample in sample1 sample2 sample3 ; do echo ">$sample" >> concatenated_data.fasta ; for gene in MC1R ND2 COII CYTB ; do grep -v ">" "$gene"_"$sample".fa | tr -d "\n" >> concatenated_data.fasta ; done ; printf "\n" >> concatenated_data.fasta ; done`
 Here is the `while` loop version:  
 ```bash
 cat samples.txt | while read sample ; do
    echo ">$sample" >> concatenated_data.fasta
    cat genes_to_loop.txt | while read gene ; do
-      grep -v ">" "$gene"_"$sample".fasta | tr -d "\n" >> concatenated_data.fasta
+      grep -v ">" gene_fastas/"$gene"_"$sample".fa | tr -d "\n" >> concatenated_data.fasta
    done
    printf "\n" >> concatenated_data.fasta
 done
@@ -1234,15 +1234,15 @@ parallel echo "processing {}" ::: sample1 sample2 sample3
 
 In those cases, we give our inputs at the end of the command - if they are listed in a file, we use four colons (`::::`) followed by the filename. If we instead want to write them out, we use three colons (`:::`) followed by a space-separated list. Each of those three syntaxes produces the same result, so it is a matter of convenience or personal preference which you would like to use.  
 
-Let's go back to an earlier task - counting the number of A's in a DNA sequence. Let's count the number of A's in the fasta-format DNA sequences of ND2 for our three samples in parallel. Before we do that, there are a few more rules to know. When we want to give parallel a longer command that includes special bash characters like `|` or `>`, we need to enclose those characters in single quotes (eg, `'|'`, `'>'`) so that bash will know they belong to the `parallel` command. The easiest way to do this is to just wrap the entire `parallel` command in single quotes as a habit, like this:      
+Let's go back to an earlier task - counting the number of A's in a DNA sequence. Let's count the number of A's in the fasta-format DNA sequences of ND2 for our four samples in parallel. Before we do that, there are a few more rules to know. When we want to give parallel a longer command that includes special bash characters like `|` or `>`, we need to enclose those characters in single quotes (eg, `'|'`, `'>'`) so that bash will know they belong to the `parallel` command. The easiest way to do this is to just wrap the entire `parallel` command in single quotes as a habit, like this:      
 ```bash
 cat samples.txt | parallel 'echo "processing {}"'
 ```
 (when we don't need them, those single quotes will just have no effect)  
 
-Here is our A-counting code modified to work in parallel:  
+Here is our A-counting code from above modified to work in parallel. We wrapped the whole command in `''` single quotes, and we replaced our sample name with the variable placeholder `{}`.  
 ```bash
-cat samples.txt | parallel 'echo "analyzing ND2 from {}" ; num_As=$(grep -v ">" gene_fastas/{}_ND2.fasta | tr -d -c "A" | wc -c) ; echo "The number of As in ND2 of {} is $num_As"'  
+cat samples.txt | parallel 'echo "analyzing ND2 from {}" ; num_As=$(grep -v ">" gene_fastas/ND2_{}.fa | tr -d -c "aA" | wc -c) ; echo "The number of As in ND2 of {} is $num_As"'  
 ```
 
 Parallel can also take multiple lists, propagating a command with every pairwise combination of those lists. To do this, specify where each variable should go using `{1}` and `{2}` to specify the first and second variable respectively. These can either be given in separate lists using `:::` or `::::` to feed them in, in which case `{1}` vs `{2}` will depend on the order you list them in, or they can be separate columns in a single file, in which case `{1}` vs `{2}` depends on the order of the columns. Let's try it:  
@@ -1268,16 +1268,16 @@ paste samples.txt genes_to_loop.txt | head -n 3 | parallel --colsep "\t" echo "p
 ```
 Unlike previous commands which created all possible combos of genes and samples, that only ran the three combos that correspond to the three lines of input that we have `parallel`.  
 
-Let's use this to count the A's in all genes of all samples now.  
+Now let's use this to count the A's in all genes of all samples now.  
 
 ```bash
-parallel 'echo "analyzing gene {2} from {1}" ; num_As=$(grep -v ">" gene_fastas/{1}_{2}.fasta | tr -d -c "A" | wc -c) ; echo "The number of As in {2} of {1} is $num_As"' ::: sample1 sample2 sample3 ::: MC1R ND2 COII CYTB
+parallel 'echo "analyzing gene {2} from {1}" ; num_As=$(grep -v ">" gene_fastas/{2}_{1}.fa | tr -d -c "aA" | wc -c) ; echo "The number of As in {2} of {1} is $num_As"' ::: PAJA LTJA GRSK CHSK ::: MC1R ND2 COII CYTB
 ```  
 
-Just for fun, let's have it repeat each of those tasks three times. Let's use brace expansion to generate the list `1 2 3` to be our iteration numbers.
+Just for fun, let's have it repeat each of those tasks three times. (Maybe we are running a stochastic task that needs to be done multiple times). Let's use brace expansion to generate the list `1 2 3` to be our iteration numbers.
 
 ```bash
-parallel 'echo "analyzing gene {2} from {1}" ; num_As=$(grep -v ">" gene_fastas/{1}_{2}.fasta | tr -d -c "A" | wc -c) ; echo "The number of As in {2} of {1} in iteration {3} is $num_As"' ::: sample1 sample2 sample3 ::: MC1R ND2 COII CYTB ::: {1..3}
+parallel 'echo "analyzing gene {2} from {1}" ; num_As=$(grep -v ">" gene_fastas/{2}_{1}.fa | tr -d -c "aA" | wc -c) ; echo "The number of As in {2} of {1} in iteration {3} is $num_As"' ::: PAJA LTJA GRSK CHSK ::: MC1R ND2 COII CYTB ::: {1..3}
 ```  
 
 The number of tasks that we ask `parallel` to do can get very large, especially when dealing with potentially hundreds of samples or thousands of sequences. Often, the number of commands `parallel` generates can exceed the number of threads that the computer has. By default, `parallel` will use all of them, starting a new command as soon as an earlier one finishes, so that all threads are being used. When running large numbers of commands that take a long time, this can mean that the whole server is occupied for a while, which can be annoying if you want to do a few things on the side while waiting, or if you are sharing the server. It can also be hard on your computer's hardware to have all the CPU cores running with back-to-back commands for a long time with no cooldown. To alleviate that, you can tell `parallel` how many threads to use using the `--jobs` flag. 
