@@ -843,64 +843,65 @@ The syntax of a `for` loop goes like this: `for item in item1 item2 item3 ; do S
 Let's start simple, looping through a short list and just echoing out the name of each thing in our list:  
 ```bash
 for gene in MC1R ND2 COII CYTB ; do echo "analyzing $gene" ; done
-```  
-Note that we could have listed out as many gene names as we want, separated by spaces - bash will keep reading through the list until it hits the ";" symbol.  
-That command looped through each of the genes, and executed `echo "analyzing $gene"` for each one. Note that we could name the items in our list anything we want; we could equally have run `for blueberry in MC1R ND2 COII CYTB ; do echo "analyzing $blueberry" ; done`.  
+```
+That command looped through each of the four genes (MC1R, ND2, COII, and CYTB), and executed `echo "analyzing $gene"` for each one. Note that we could name the items in our list anything we want; we could equally have run `for blueberry in MC1R ND2 COII CYTB ; do echo "analyzing $blueberry" ; done`. Note also that we could have listed out as many gene names as we want, separated by spaces - bash will keep reading through the list until it hits the ";" symbol.  
 
 When running loops, we can do more than one command in each loop. To do more than one thing, separate subsequent commands with a `;` symbol.  
-Let's add a command to check the length of a fasta file for each gene. A simple way we can do that is to take our fasta file, remove the header (line(s) starting with ">"), delete linebreaks, and then count how many characters are left.   
+Let's add a command to check the length of a fasta file for each of our genes of interest. This is a dataset of DNA sequences from a group of seabirds. These files have a single header line that starts with a ">" symbol, and then have a DNA sequence on the next line.
+A simple way we could check the length of these sequences could be to take our fasta file, remove the header (line(s) starting with ">"), delete linebreaks, and then count how many characters are left. We can build a pipeline to do that using `grep -v ">"` to remove the lines containing a ">" symbol, and `wc -c` to count characters.     
 ```bash
-for gene in MC1R ND2 COII CYTB ; do echo "analyzing $gene" ; grep -v ">" gene_fastas/"$gene".fa | tr -d "\n" | wc -c ; done
+for gene in MC1R ND2 COII CYTB ; do echo "analyzing length of $gene" ; grep -v ">" gene_fastas/"$gene"_PAJA.fa | tr -d "\n" | wc -c ; done
 ```
-Here we are introduced to a new command: `tr`. `tr` stands for "translate" and it is a handy tool that can do a number of things, one of which is to delete all instances of specific characters using the flag `-d` for "delete". `tr -d "\n"` deletes the line break character ("\n") that would otherwise be counted by `wc -c`).  
+Here we are introduced to a new command: `tr`. `tr` stands for "translate" and it is a handy tool that can do a number of things, one of which is to delete all instances of specific characters using the flag `-d` for "delete". `tr -d "\n"` deletes the line break character ("\n") that would otherwise be counted by `wc -c` (we don't want linebreaks counted when we are counting the length of our DNA sequence!  
 
 Our command is getting a little long, so from here I will be breaking the code into multiple lines for readability. I am indenting with spaces, which just get ignored by bash (they are only for human readability/aesthetics). Make sure not to indent using tabs - tab characters get interpreted as autocomplete (depending on your bash version).   
 ```bash
 for gene in MC1R ND2 COII CYTB ; do
-   echo "analyzing $gene" 
-   grep -v ">" gene_fastas/"$gene".fa | tr -d "\n" | wc -c
+   echo "analyzing length of $gene" 
+   grep -v ">" gene_fastas/"$gene"_PAJA.fa | tr -d "\n" | wc -c
 done
 ```
 It is a matter of personal preference whether you prefer to write your loops on one line or indented across multiple lines; both do the same thing. If converting from a multiline loop back to a single line, remember to put the `;` symbols back separating each command ( a function that linebreaks are replacing in the multiline code).  
 
-Now let's add another command to count the number of "A" nucleotides in each gene sequence. We can do that similar to the previous one: take our fasta file, remove the header, delete everything except for the "A"'s, and then count how many characters remain.    
+Now let's do a slightly more difficult task: counting the number of "A" nucleotides in each gene sequence. We can do that similar to the previous one: take our fasta file, remove the header with `grep -v`, delete everything except for the "A"'s using `tr -d`, and then count how many characters remain using `wc -c`.    
 ```bash
 for gene in MC1R ND2 COII CYTB ; do
    echo "analyzing $gene"
-   grep -v ">" gene_fastas/"$gene".fa | tr -d "\n" | wc -c
-   grep -v ">" gene_fastas/"$gene".fa | tr -d -c "A" | wc -c
+   grep -v ">" gene_fastas/"$gene"_PAJA.fa | tr -d "\n" | wc -c
+   grep -v ">" gene_fastas/"$gene"_PAJA.fa | tr -d -c "aA" | wc -c
 done
 
 #equivalent loop collapsed into one line:
 #for gene in MC1R ND2 COII CYTB ; do echo "analyzing $gene" ; grep -v ">" gene_fastas/"$gene".fa | tr -d "\n" | wc -c ; grep -v ">" gene_fastas/"$gene".fa | tr -d -c "A" | wc -c ; done
 ```
-Here we used the `tr` tool again. The `-c` flag means "complement", so the combo `-d -c` means "delete every character *except* things in this list (in our case, "A").
+Here we used the `tr` tool again. The `-c` flag means "complement", so the combo `-d -c` means "delete every character *except* things in this list (in our case, "A" or "a").
 
-We can get more fancy by assigning the lengths and number of A's to variables. This can be done by enclosing a whole pipeline in `$()` - the output of the thing in the brackets can then be assigned to a variable, like this:  
+We can get more fancy by assigning the lengths and number of A's to variables within our loop. This can be done by enclosing a whole pipeline in `$()` - the output of the thing in the brackets can then be assigned to a variable, like this:  
 
 ```bash
 for gene in MC1R ND2 COII CYTB ; do
    echo "analyzing $gene"
-   length=$(grep -v ">" gene_fastas/"$gene".fa | tr -d "\n" | wc -c)
-   num_As=$(grep -v ">" gene_fastas/"$gene".fa | tr -d -c "A" | wc -c)
+   length=$(grep -v ">" gene_fastas/"$gene"_PAJA.fa | tr -d "\n" | wc -c)
+   num_As=$(grep -v ">" gene_fastas/"$gene"_PAJA.fa | tr -d -c "aA" | wc -c)
    echo "length of $gene is $length and number of A's is $num_As"
 done
 
 #equivalent loop collapsed into one line:
 #for gene in MC1R ND2 COII CYTB ; do echo "analyzing $gene" ; length=$(grep -v ">" gene_fastas/"$gene".fa | tr -d "\n" | wc -c) ; num_As=$(grep -v ">" gene_fastas/"$gene".fa | tr -d -c "A" | wc -c) ; echo "length of $gene is $length and number of A's is $num_As" ; done
 ```
+Being able to save things as variables inside of loops can allow us to make our pipelines more flexible, for example calculating something for every sample and then using that calculation as input for the next command (for example, calculating a different minimum sequencing depth to filter each sample).
 
-More often in bioinformatics, we don't want to be reading data off the terminal, we want it to be saving that data to a file that we can analyze later. Let's do that.
+Usually in bioinformatics, we don't want to be reading data off the terminal, we want it to be saving that data to a file that we can analyze later. Let's do that: we can use redirection (> or >>) to send things to a file. Don't forget to start the file of with a header if you need one!  
 ```bash
-#start of a file with a header
+#start of a file with a header. Here we are using tabs as a separator.
 printf "gene\tlength\tnum_As\n" > num_As.txt ;
 
 #loop through our genes and append their data to the end of our file
 for gene in MC1R ND2 COII CYTB ; do
    echo "analyzing $gene"
    printf "$gene\t" >> num_As.txt
-   grep -v ">" gene_fastas/"$gene".fa | tr -d "\n" | wc -c | tr -d "\n" >> num_As.txt
-   printf "\t" >> num_As.txt ; grep -v ">" gene_fastas/"$gene".fa | tr -d -c "A" | wc -c >> num_As.txt
+   grep -v ">" gene_fastas/"$gene"_PAJA.fa | tr -d "\n" | wc -c | tr -d "\n" >> num_As.txt
+   printf "\t" >> num_As.txt ; grep -v ">" gene_fastas/"$gene"_PAJA.fa | tr -d -c "aA" | wc -c >> num_As.txt
 done
 
 #equivalent loop collapsed into one line:
@@ -951,11 +952,11 @@ That pulls out all lines that give a gene name (contain the phrase "Similar to")
 
 ---
 
-We can shuffle our list with `sort -R` (sort randomly) and then take the first 10 lines.
+One way to get a random sample from a list is to shuffle our list with `sort -R` (sort randomly) and then take the first 10 lines. Let's do that:  
 `sort -R input_data/genes.txt | head -n 10`
 (Note: a nice alternative for shuffling lines is the command `shuf`, which comes with many versions of bash, though not on Macs)  
 
-For many cases of subsampling, we need multiple iterations (eg, checking for consistency between replicates or building up a null distribution). We can use a `for` loop with brace expansion to quickly and easily generate as many replicates as we would like.  
+For many cases of subsampling, we actually need multiple iterations (eg, checking for consistency between replicates or building up a null distribution). We can use a `for` loop with brace expansion to quickly and easily generate as many replicates as we would like.  
 
 ```bash
 mkdir -p random_genes  
@@ -1028,7 +1029,7 @@ Now let's put that into bash code. In this example, we have 4 samples (LTJA, PAJ
 for sample in LTJA PAJA GRSK CHSK ; do
    echo ">$sample" >> concatenated_data.fasta
       for gene in MC1R ND2 COII CYTB ; do
-         grep -v ">" gene_fastas/"$gene"_"$sample".fasta | tr -d "\n" >> concatenated_data.fasta
+         grep -v ">" gene_fastas/"$gene"_"$sample".fa | tr -d "\n" >> concatenated_data.fasta
       done
    printf "\n" >> concatenated_data.fasta
 done
@@ -1044,11 +1045,12 @@ One thing to note: if we were to run the above code twice by accident, it would 
 
 The other handy type of loop is **while loops**. These use very similar `do ... ; done` syntax, but instead of feeding them an explicit list of things to iterate over, they will check whether a condition is met at the start of each iteration, and stop only once that condition is met. A very common usage is to store a list of things to loop through, and loop through the lines of the file with a `while` loop, the exit condition being hitting the end of the file.  
 
-Let's start with a very simple example, with samples.txt containing a list of 3 samples. Take a look: `cat samples.txt`.  
+Let's start with a very simple example, with samples.txt containing a list of 4 samples. Take a look: `cat samples.txt`.  
 ```
-sample1
-sample2
-sample3
+LTJA
+PAJA
+GRSK
+CHSK
 ```
 Let's build a loop using this file:
 ```bash
@@ -1060,7 +1062,7 @@ cat samples.txt | while read sample ; do echo "Now analyzing $sample" ; done
 Note that as in `for` loops, we can name our variable anything we want:  
 `cat samples.txt | while read blueberry ; do echo "Now analyzing $blueberry" ; done`  
 
-Let's repeat our gene-concatenating example using `while` loops. First, let's make a file listing all the genes that we want.
+Let's repeat our gene-concatenating example that we did with `for` using `while` loops instead. First, let's make a file listing all the genes that we want.
 To do that, we will need to make a list of all the genes we need to concatenate. There are multiple ways we could do this, for example:  
 ```bash
 #a safe way, but which requires you to type out all the gene names
